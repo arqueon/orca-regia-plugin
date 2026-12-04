@@ -161,22 +161,24 @@ const ID_UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 
 /**
  * Il bot scelto nel menu «Send choices to», com'è nello storage del plugin, controllato: un id di bot (UUID)
- * e un nome corto. Qualsiasi altra cosa vale «nessun bot».
+ * e un nome corto, oppure `*` (il bot che possiede ciascun item). Qualsiasi altra cosa vale «nessun bot».
  */
 export function botScelteDa(x: unknown): import('./protocol').BotScelte | null {
   if (!x || typeof x !== 'object') return null
   const { id, nome } = x as Record<string, unknown>
+  if (id === '*') return { id: '*', nome: '' }
   if (typeof id !== 'string' || !ID_UUID.test(id)) return null
   return { id: id.toLowerCase(), nome: typeof nome === 'string' ? corto(nome, 80) : '' }
 }
 
 /**
  * Dove va una scelta premuta nella coda, per il pannello: il bot scelto nel menu «Send choices to»,
- * ritrovato tra i bot di Orca per id; il suo nome com'era, se non c'è più; o niente (nessun bot scelto:
- * il clic copia la risposta e apre la chat).
+ * ritrovato tra i bot di Orca per id; `{ ognuno: true }` se va al bot di ciascun item; il suo nome com'era,
+ * se non c'è più; o niente (nessun bot scelto: il clic copia la risposta e apre la chat).
  */
-export function destinoScelte(bot: Bot[], scelto: import('./protocol').BotScelte | null): { bot: string; id: string } | { manca: string } | null {
+export function destinoScelte(bot: Bot[], scelto: import('./protocol').BotScelte | null): { bot: string; id: string } | { ognuno: true } | { manca: string } | null {
   if (!scelto) return null
+  if (scelto.id === '*') return { ognuno: true }
   const b = bot.find((x) => x.id.toLowerCase() === scelto.id && !x.soloMotore)
   return b ? { bot: b.nome, id: b.id } : { manca: scelto.nome || 'the chosen bot' }
 }
