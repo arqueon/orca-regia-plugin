@@ -1441,6 +1441,48 @@ test('a click on something of a server opens it on that server, or opens nothing
   assert.equal(d.host.callsOf('workspace.open').length, 0)
 })
 
+test('when workspace.list omits paired-server tabs, a click opens the remote worktreeId from worktree ps', async () => {
+  const f = dueComputer()
+  const baseLancia = f.dip.lancia
+  f.dip.lancia = async (eseguibile, argomenti) => {
+    const out = await baseLancia(eseguibile, argomenti)
+    if (argomenti.includes('--environment') && argomenti.includes('ps')) {
+      const parsed = JSON.parse(out)
+      for (const w of parsed.result?.worktrees ?? []) w.worktreeId = 'folder:remote-quill'
+      return JSON.stringify(parsed)
+    }
+    return out
+  }
+  // workspace.list only carries this computer's local workspace (same path), never the server's.
+  const onlyLocal = [{ id: 'qui', kind: 'folder', name: 'x', path: f.casa, branch: null, hostId: 'local' }]
+  const host = mockHost({
+    results: {
+      'workspace.list': { workspaces: onlyLocal, truncated: false },
+      'terminal.focus': { focused: false },
+      'workspace.open': { opened: true },
+      'commands.run': { ran: true },
+      'notifications.show': { delivered: true },
+      'statusBar.update': { ok: true }
+    },
+    settings: {},
+    storage: letti('hub')
+  })
+  const worker = await mountWorker({ default: (orca: any) => avvia(orca, f.dip), deactivate }, { host, events: ['agent.status.changed', 'workspace.changed', 'workspace.created', 'workspace.removed'], commands: ['show'] })
+  attivo = worker
+  const q = await worker.request('regia.aggiorna')
+  const lui = q.bot.find((b: any) => b.nome === 'Quill')
+  const V = await import('../panel/viste.js')
+  const bersaglio = V.chatDi(lui)
+  assert.deepEqual(bersaglio, { percorso: f.casa, terminale: null, server: 'hub' })
+  // Remote click falls back to the trusted worktreeId from `worktree ps --environment hub`, never 'qui'.
+  assert.deepEqual(await worker.request('regia.apri', bersaglio), { aperto: true, come: 'scheda' })
+  assert.deepEqual(host.callsOf('workspace.open').at(-1), { workspaceId: 'folder:remote-quill' })
+  // Local click still opens this computer's own tab, never the remote one.
+  assert.deepEqual(await worker.request('regia.apri', { percorso: f.casa, terminale: null }), { aperto: true, come: 'scheda' })
+  assert.deepEqual(host.callsOf('workspace.open').at(-1), { workspaceId: 'qui' })
+  await worker.deactivate()
+})
+
 test('a server is asked by the name Orca gives, accents and spaces included; a name that is not one is never used', async () => {
   const f = dueComputer({ server: { name: 'Büro Mac', on: 'Büro Mac' } })
   const g = await leggiCliAGiri(f.dip, '', memoriaCli(), { tutto: true, server: '*' })

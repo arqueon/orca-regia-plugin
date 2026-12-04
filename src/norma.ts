@@ -393,6 +393,7 @@ export function normaSchede(worktrees: Grezzo[], casa = ''): Scheda[] {
   return (worktrees ?? []).map((w) => {
     const pr = w.linkedPR
     return {
+      ...(typeof w.worktreeId === 'string' && w.worktreeId ? { id: w.worktreeId } : {}),
       progetto: String(w.repo ?? ''),
       nome: String(w.displayName ?? ''),
       // Il percorso di un server è di un altro computer: la casa di qui non lo accorcia, o un clic non lo ritroverebbe.

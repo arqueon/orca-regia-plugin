@@ -675,7 +675,15 @@ export function avvia(orca: OrcaWorkerApi, dip: Dipendenze = dipendenzeVere()): 
         // Senza la CLI le voci vengono dall'elenco di Orca, che ha anche le schede dei server: quella è l'unica adatta.
         adatte = schedeApi
       }
-      const scheda = schedaPer(adatte, percorso, dip.casa)
+      let scheda: { id: string } | undefined = schedaPer(adatte, percorso, dip.casa)
+      // Su un server abbinato reale `workspace.list` può omettere le schede remote, ma `workspace.open`
+      // apre lo stesso il `worktreeId` che arriva da `worktree ps --environment <server>`.
+      if (!scheda && server && cli.parte?.schede.length) {
+        const remoteCli = cli.parte.schede
+          .filter((s): s is typeof s & { id: string } => s.server === server && typeof s.id === 'string' && s.id.length > 0)
+          .map((s) => ({ id: s.id, path: s.percorso }))
+        scheda = schedaPer(remoteCli, percorso, '')
+      }
       if (scheda) {
         try {
           await orca.host.call('workspace.open', { workspaceId: scheda.id })

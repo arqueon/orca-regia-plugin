@@ -13,6 +13,8 @@ export type AgenteScheda = {
 }
 
 export type Scheda = {
+  /** L'id della scheda in Orca (`worktreeId` da `worktree ps`), se la CLI lo dà. */
+  id?: string
   progetto: string
   nome: string
   percorso: string
