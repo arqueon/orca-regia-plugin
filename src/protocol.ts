@@ -63,7 +63,7 @@ export type RichiestaScelta = { item: string; evento: string; q: number; o: numb
  * to» non c'è un bot: niente parte, il pannello copia e apre la chat), `errore` (niente è partito, o
  * non si sa: `motivo` lo dice).
  */
-/** Il bot scelto nel menu «Send choices to», com'è salvato nello storage del plugin: il suo id, e il nome per dirlo se sparisce. */
+/** Il bot scelto nel menu «Send choices to», com'è salvato nello storage del plugin: il suo id (o `*` per il bot di ogni item), e il nome per dirlo se sparisce. */
 export type BotScelte = { id: string; nome: string }
 
 export type EsitoScelta =
@@ -353,11 +353,11 @@ export type Quadro = {
   scelte?: Record<string, SceltaInviata>
   /**
    * Dove va una scelta premuta nella coda: il bot scelto nel menu «Send choices to» della Queue (salvato
-   * nello storage del plugin). `bot` e `id`: c'è, e il clic gli manda la scelta. `manca`: il bot scelto non
-   * è più tra i bot di Orca (il suo nome com'era). Null (nessun bot scelto, il default): il clic non manda
-   * niente, copia la risposta e apre la chat.
+   * nello storage del plugin). `bot` e `id`: c'è, e il clic gli manda la scelta. `ognuno`: ogni scelta va al
+   * bot che possiede quell'item (sul suo computer). `manca`: il bot scelto non è più tra i bot di Orca (il suo
+   * nome com'era). Null (nessun bot scelto, il default): il clic non manda niente, copia la risposta e apre la chat.
    */
-  invioScelte?: { bot: string; id: string } | { manca: string } | null
+  invioScelte?: { bot: string; id: string } | { ognuno: true } | { manca: string } | null
   /** La scelta del menu «Paired servers». Senza: spento, e si legge solo questo computer. */
   serverScelto?: ServerScelto
   fonti: Fonti

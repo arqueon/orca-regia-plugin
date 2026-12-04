@@ -294,10 +294,12 @@ const TESTI = {
     // The line under «Decide now»: what a click on an option does.
     readOnly: (chi) => `Nothing is sent from here: a choice copies your answer and opens ${chi}'s chat, where you answer.`,
     choicesGo: (bot) => `A choice goes to ${bot} as your answer, to record on the item. Nothing is sent without your click.`,
+    choicesGoEach: "A choice goes to the bot that owns each item (on that item's computer), to record on the item. Nothing is sent without your click.",
     choicesBotMissing: (nome) => `“${nome}”, chosen in Send choices to, is no longer one of Orca's bots, so nothing is sent: a choice copies your answer and opens the chat.`,
     // The menu under «Decide now» that picks the bot a click sends choices to. Picking one sends nothing.
     sendChoicesTo: 'Send choices to',
     nobody: 'nobody: copy and open the chat',
+    eachBot: "each item's own bot",
     menuHint: 'Which bot receives your choice when you click an option. Changing it sends nothing.',
     menuFailed: (motivo) => `The bot for your choices did not change: ${motivo}`,
     // What is copied when nothing is sent: the item's number, then the answer as Orca's quick reply writes it.

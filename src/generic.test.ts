@@ -1873,7 +1873,32 @@ test('the Send choices to menu: a bot of Orca or nobody, kept in the plugin\'s s
   // The view with a bot picked: that bot selected, the line says where choices go.
   const V = await import('../panel/viste.js')
   const html = V.coda({ ...quadro(), invioScelte: { bot: 'Atlas', id: ATLAS } }, NOW)
-  assert.ok(html.includes(`<select data-bot-scelte data-k="bot-scelte" class="scelto"><option value="">Send choices to: nobody: copy and open the chat</option><option value="${ATLAS}" selected>Send choices to: Atlas</option>`))
+  assert.ok(html.includes(`<select data-bot-scelte data-k="bot-scelte" class="scelto"><option value="">Send choices to: nobody: copy and open the chat</option><option value="*">Send choices to: each item's own bot</option><option value="${ATLAS}" selected>Send choices to: Atlas</option>`))
+})
+
+test("choices to each item's own bot: routes local and paired-server items to their respective owners", async () => {
+  const f = dueComputer()
+  const { host, worker } = await monta(f, {}, { ...letti('hub'), 'scelte.bot': { id: '*', nome: '' } })
+  const q = await worker.request('regia.aggiorna')
+  assert.deepEqual(q.invioScelte, { ognuno: true })
+  // Picking `*` via regia.botScelte saves it and exposes { ognuno: true }.
+  assert.deepEqual(await worker.request('regia.botScelte', { bot: '*' }), { invioScelte: { ognuno: true } })
+  assert.deepEqual(host.data().storage['scelte.bot'], { id: '*', nome: '' })
+  // Local item (Atlas) goes to Atlas on this computer; paired-server item (Quill on hub) goes to Quill on hub.
+  const esitoLocale = await worker.request('regia.scelta', DODICI)
+  assert.deepEqual(esitoLocale, { stato: 'inviata', o: 1, quando: NOW })
+  const esitoRemoto = await worker.request('regia.scelta', { item: `${QUILL}:demo-q1`, evento: 'ev-s6', q: 0, o: 0 })
+  assert.deepEqual(esitoRemoto, { stato: 'inviata', o: 0, quando: NOW })
+  assert.equal(f.mandate.length, 2)
+  assert.deepEqual(f.mandate[0], ['orchestration', 'send', '--from', 'regia', '--to', `bot:${ATLAS}`, '--item', '12', '--type', 'status', '--subject', 'Regia · choice · item 12', '--body-file', '-', '--json'])
+  assert.deepEqual(f.mandate[1], ['orchestration', 'send', '--from', 'regia', '--to', `bot:${QUILL}`, '--item', '61', '--type', 'status', '--subject', 'Regia · choice · item 61', '--body-file', '-', '--environment', 'hub', '--json'])
+  // The view selects `*` and labels each item's buttons with that item's own owner bot.
+  const V = await import('../panel/viste.js')
+  const html = V.coda({ ...q, scelte: undefined }, NOW)
+  assert.ok(html.includes(`<option value="*" selected>Send choices to: each item's own bot</option>`))
+  assert.ok(html.includes('Sends your choice to Atlas.'))
+  assert.ok(html.includes('Sends your choice to Quill.'))
+  assert.ok(html.includes("A choice goes to the bot that owns each item (on that item's computer), to record on the item. Nothing is sent without your click."))
 })
 
 test('choices to the bot that owns the item: one status message in the item\'s chat, sent once', async () => {

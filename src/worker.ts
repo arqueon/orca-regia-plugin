@@ -312,16 +312,18 @@ export function avvia(orca: OrcaWorkerApi, dip: Dipendenze = dipendenzeVere()): 
   }
 
   /**
-   * Il menu «Send choices to» del pannello: `bot` è l'id di uno dei bot di Orca, o vuoto per nessuno. Si
-   * salva nello storage del plugin e vale da subito; non manda niente. Un id che non è di un bot si rifiuta.
+   * Il menu «Send choices to» del pannello: `bot` è l'id di uno dei bot di Orca, `*` per il bot che possiede
+   * ciascun item, o vuoto per nessuno. Si salva nello storage del plugin e vale da subito; non manda niente.
+   * Un id che non è di un bot (né `*`) si rifiuta.
    */
   async function sceglieBot(chiesta: unknown): Promise<{ invioScelte: Quadro['invioScelte'] } | { errore: string }> {
     const id = chiesta && typeof chiesta === 'object' && typeof (chiesta as any).bot === 'string' ? String((chiesta as any).bot).toLowerCase() : null
     if (id === null) return { errore: 'The panel sent an invalid choice of bot: nothing changed.' }
     const q = quadro ?? (await aggiorna())
-    const b = id ? q.bot.find((x) => x.id.toLowerCase() === id && !x.soloMotore && ID_BOT.test(x.id)) : null
-    if (id && !b) return { errore: 'That is not one of Orca\'s bots: nothing changed.' }
-    const nuovo: BotScelte | null = b ? { id: b.id.toLowerCase(), nome: corto(b.nome, 80) } : null
+    const ognuno = id === '*'
+    const b = id && !ognuno ? q.bot.find((x) => x.id.toLowerCase() === id && !x.soloMotore && ID_BOT.test(x.id)) : null
+    if (id && !ognuno && !b) return { errore: 'That is not one of Orca\'s bots: nothing changed.' }
+    const nuovo: BotScelte | null = ognuno ? { id: '*', nome: '' } : b ? { id: b.id.toLowerCase(), nome: corto(b.nome, 80) } : null
     try {
       await orca.storage.set(CHIAVE_BOT, nuovo)
     } catch (e) {
@@ -329,7 +331,7 @@ export function avvia(orca: OrcaWorkerApi, dip: Dipendenze = dipendenzeVere()): 
     }
     botScelte = nuovo
     q.invioScelte = destinoScelte(q.bot, nuovo)
-    orca.log(nuovo ? `choices now go to ${nuovo.nome}` : 'choices are no longer sent')
+    orca.log(nuovo ? (nuovo.id === '*' ? "choices now go to each item's own bot" : `choices now go to ${nuovo.nome}`) : 'choices are no longer sent')
     orca.panels.post('regia.cambiato', { quando: q.quando })
     return { invioScelte: q.invioScelte }
   }
@@ -528,10 +530,19 @@ export function avvia(orca: OrcaWorkerApi, dip: Dipendenze = dipendenzeVere()): 
   const dettoComputer = (server: ServerDiBot | undefined): string => (server ? `the paired server “${server.nome}”` : 'this computer')
 
   async function invia(q: Quadro, imp: Impostazioni, scelto: BotScelte, voce: Quadro['coda']['voci'][number], qi: number, oi: number, chiave: string): Promise<EsitoScelta> {
-    // Chi riceve: il bot del menu, per id. Chi ha l'item: il bot della voce.
-    const destino = q.bot.find((b) => b.id.toLowerCase() === scelto.id && !b.soloMotore)
-    if (!destino || !ID_BOT.test(destino.id)) return { stato: 'errore', motivo: EDIZIONE.scelteAllaCoda ? `Cannot find ${scelto.nome} among Orca's bots: nothing was sent.` : `“${scelto.nome || 'The chosen bot'}” (Send choices to) is no longer one of Orca's bots: nothing was sent.` }
-    const suo = q.bot.find((b) => b.nome === voce.bot && (b.server?.via ?? '') === (voce.server?.via ?? ''))
+    // Chi ha l'item: il bot della voce. Chi riceve: quello del menu (o il bot stesso della voce con `*`).
+    const suo = q.bot.find((b) => b.nome === voce.bot && (b.server?.via ?? '') === (voce.server?.via ?? '') && !b.soloMotore)
+    const destino = scelto.id === '*' ? suo : q.bot.find((b) => b.id.toLowerCase() === scelto.id && !b.soloMotore)
+    if (!destino || !ID_BOT.test(destino.id))
+      return {
+        stato: 'errore',
+        motivo:
+          scelto.id === '*'
+            ? `Cannot find “${voce.bot || 'the item\'s bot'}” among Orca's bots: nothing was sent.`
+            : EDIZIONE.scelteAllaCoda
+              ? `Cannot find ${scelto.nome} among Orca's bots: nothing was sent.`
+              : `“${scelto.nome || 'The chosen bot'}” (Send choices to) is no longer one of Orca's bots: nothing was sent.`
+      }
     // La scelta va al computer dell'item, o non parte: il numero di un item vale solo sul computer che lo ha, e un
     // bot di un altro computer lo scriverebbe sul suo.
     const letti = await caricaServer()
