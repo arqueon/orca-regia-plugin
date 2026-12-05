@@ -1121,11 +1121,11 @@ const versoChat = (q, v) => {
  * Una decisione in cima: la testa (progetto, scadenza, titolo) è un tasto che apre la chat del bot, sotto
  * ci sono le domande coi loro tasti, in fondo il link alla chat. Una carta senza opzioni lo mostra sempre.
  */
-function decisione(v, ora, verso, esiti, bot) {
+function decisione(v, ora, verso, esiti, bot, mostraBot = false) {
   const da = eta(v, ora)
   const conTasti = quesitiDi(v).some((x) => x.opzioni.length)
   return `<li class="dec p${v.priorita}${conTasti ? ' con-tasti' : ''}"><button type="button" class="dec-tasto"${verso.azione} data-k="dec:${e(v.uid)}" title="${e(verso.dice)}">
-    <span class="dec-testa">${pallino(v)}<span class="prog taglia">${e(nomeCorsia(v.progetto))}</span>${scadenza(v, ora)}${vecchioSu(v)}</span>
+    <span class="dec-testa">${pallino(v)}<span class="prog taglia">${e(nomeCorsia(v.progetto))}${mostraBot && v.bot ? ` · ${e(v.bot)}` : ''}</span>${scadenza(v, ora)}${vecchioSu(v)}</span>
     <span class="dec-cosa">${e(v.testo)}</span>
   </button>
   <div class="dec-domande">${domanda(v, 'dec', esiti, bot, verso)}</div>
@@ -1187,7 +1187,7 @@ export function coda(q, ora, vista = {}) {
   const quante = fila.reduce((n, x) => n + x.voci.length, 0)
 
   const decidi = prime.length
-    ? `<ol class="decidi">${prime.map((v) => decisione(v, ora, verso(v), esiti, destinatarioVoce(bot, v, c.bot))).join('')}</ol>
+    ? `<ol class="decidi">${prime.map((v) => decisione(v, ora, verso(v), esiti, destinatarioVoce(bot, v, c.bot), Boolean(c.conTutti))).join('')}</ol>
       <p class="sola-lettura muto">${bot === '*' ? T.coda.choicesGoEach : bot ? T.coda.choicesGo(e(bot)) : q.invioScelte && q.invioScelte.manca ? T.coda.choicesBotMissing(e(q.invioScelte.manca)) : T.coda.readOnly(c.diTutti ? T.coda.theBot : e(c.bot))}${c.aspettano > prime.length ? T.coda.otherWait(c.aspettano - prime.length) : ''}</p>`
     : `<div class="quieto"><b>${T.coda.nothingToDecideToday}</b><span>${T.coda.whenChoice(c.diTutti ? T.coda.itShowsUp : T.coda.botPutsIt(e(c.bot)))}</span></div>`
 
@@ -1226,7 +1226,7 @@ const senzaCoda = (q) => (!q.fonti.cli.ok ? T.coda.noCli(laCoda(q.coda)) : q.cod
 
 /** Quello che aspetta una risposta ma non sta in coda: si dice in una riga, senza metterlo in coda. */
 function fuoriCoda(q) {
-  const fuori = q.attese.filter((a) => !(a.origine === 'item' && (q.coda.diTutti || a.chi === q.coda.bot)))
+  const fuori = q.attese.filter((a) => !(a.origine === 'item' && (q.coda.diTutti || q.coda.conTutti || a.chi === q.coda.bot)))
   return fuori.length ? `<ul class="fuori">${fuori.map((a) => `<li class="c-aspetta">${segno('aspetta')}<span>${T.coda.outside(e(a.chi), e(a.dove))} ${e(a.domanda ? a.domanda.chiede || a.titolo : a.titolo)}${a.apri ? ` <button type="button" class="tasto"${apri(a.apri)}>${T.openInOrca}</button>` : ''}</span></li>`).join('')}</ul>` : ''
 }
 

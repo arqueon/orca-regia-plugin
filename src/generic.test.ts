@@ -136,10 +136,10 @@ test('the status bar and the notifications carry the plugin\'s name and no one e
 
 test('settings: the defaults assume nothing, and odd values fall back to them', () => {
   const d = impostazioniDa({})
-  assert.deepEqual(d, { codaBot: '', leggiTitoli: true, corsie: [], alias: {}, secondi: 20, avvisi: true, botAttesi: [], fileStato: '', orca: '', animazioni: true })
+  assert.deepEqual(d, { codaBot: '', tuttiInCoda: false, leggiTitoli: true, corsie: [], alias: {}, secondi: 20, avvisi: true, botAttesi: [], fileStato: '', orca: '', animazioni: true })
   assert.deepEqual(impostazioniDa(null), d)
-  const s = impostazioniDa({ queueBot: '  Atlas ', titleFormat: false, laneOrder: 'Web, API ,Web,, ', animations: 'off', refreshSeconds: 5, notifications: false, expectedBots: 'Quill', stateFile: ' ~/state.json ', orcaCli: '/opt/orca' })
-  assert.deepEqual(s, { codaBot: 'Atlas', leggiTitoli: false, corsie: ['Web', 'API'], alias: {}, secondi: 10, avvisi: false, botAttesi: ['Quill'], fileStato: '~/state.json', orca: '/opt/orca', animazioni: false })
+  const s = impostazioniDa({ queueBot: '  Atlas ', allBotsInQueue: true, titleFormat: false, laneOrder: 'Web, API ,Web,, ', animations: 'off', refreshSeconds: 5, notifications: false, expectedBots: 'Quill', stateFile: ' ~/state.json ', orcaCli: '/opt/orca' })
+  assert.deepEqual(s, { codaBot: 'Atlas', tuttiInCoda: true, leggiTitoli: false, corsie: ['Web', 'API'], alias: {}, secondi: 10, avvisi: false, botAttesi: ['Quill'], fileStato: '~/state.json', orca: '/opt/orca', animazioni: false })
   assert.equal(impostazioniDa({ refreshSeconds: 9999 }).secondi, 300)
   assert.equal(impostazioniDa({ refreshSeconds: 'soon', queueBot: 7, laneOrder: null }).secondi, 20)
   assert.equal(impostazioniDa({ queueBot: 7 }).codaBot, '')
@@ -1828,7 +1828,7 @@ test('the manifest adds nothing to what 0.8.4 contributed: same capabilities, ex
   const m = JSON.parse(readFileSync(new URL('../orca-plugin.json', import.meta.url), 'utf8'))
   assert.equal(m.execution, 'trusted-worker')
   assert.deepEqual(m.capabilities.map((c: { kind: string }) => c.kind).sort(), ['agent:read', 'notifications:show', 'settings:own', 'storage:own', 'workspace:read', 'workspace:write'])
-  assert.deepEqual(m.contributes.settings.map((x: { key: string }) => x.key), ['queueBot', 'titleFormat', 'laneOrder', 'animations', 'notifications', 'refreshSeconds', 'expectedBots', 'stateFile', 'orcaCli'])
+  assert.deepEqual(m.contributes.settings.map((x: { key: string }) => x.key), ['queueBot', 'allBotsInQueue', 'titleFormat', 'laneOrder', 'animations', 'notifications', 'refreshSeconds', 'expectedBots', 'stateFile', 'orcaCli'])
   assert.deepEqual(Object.keys(m.contributes).sort(), ['commands', 'events', 'panels', 'settings', 'statusBarItems'])
 })
 
@@ -1899,6 +1899,29 @@ test("choices to each item's own bot: routes local and paired-server items to th
   assert.ok(html.includes('Sends your choice to Atlas.'))
   assert.ok(html.includes('Sends your choice to Quill.'))
   assert.ok(html.includes("A choice goes to the bot that owns each item (on that item's computer), to record on the item. Nothing is sent without your click."))
+})
+
+test('allBotsInQueue keeps the orchestrator in Overview while showing open items from every bot in Queue by project', async () => {
+  const f = dueComputer()
+  const { worker } = await monta(f, { queueBot: 'Atlas', allBotsInQueue: true }, { ...letti('hub'), 'scelte.bot': { id: '*', nome: '' } })
+  const q = await worker.request('regia.aggiorna')
+  assert.equal(q.coda.bot, 'Atlas')
+  assert.equal(q.coda.diTutti, false)
+  assert.equal(q.coda.conTutti, true)
+  // Items from Atlas (local), Sage (local) and Quill (paired server hub) are all in Queue.
+  const botsInQueue = new Set(q.coda.voci.map((v: any) => v.bot))
+  assert.ok(botsInQueue.has('Atlas'))
+  assert.ok(botsInQueue.has('Sage'))
+  assert.ok(botsInQueue.has('Quill'))
+  // Clicking Quill's item still routes directly to Quill on hub with --environment hub.
+  const esitoRemoto = await worker.request('regia.scelta', { item: `${QUILL}:demo-q1`, evento: 'ev-s6', q: 0, o: 0 })
+  assert.deepEqual(esitoRemoto, { stato: 'inviata', o: 0, quando: NOW })
+  assert.deepEqual(f.mandate[0], ['orchestration', 'send', '--from', 'regia', '--to', `bot:${QUILL}`, '--item', '61', '--type', 'status', '--subject', 'Regia · choice · item 61', '--body-file', '-', '--environment', 'hub', '--json'])
+  // In Queue view, cards show the owner bot alongside the project and outside-queue does not duplicate them.
+  const V = await import('../panel/viste.js')
+  const html = V.coda({ ...q, scelte: undefined }, NOW)
+  assert.ok(html.includes('· Quill</span>'))
+  assert.ok(!html.includes('its own queue'))
 })
 
 test('choices to the bot that owns the item: one status message in the item\'s chat, sent once', async () => {

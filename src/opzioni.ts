@@ -15,6 +15,8 @@ export type Opzioni = {
    * the open items of every bot, grouped by bot.
    */
   codaBot: string
+  /** When `codaBot` is set, still include open items from every other bot in Queue (grouped by project). */
+  tuttiInCoda?: boolean
   /**
    * Read `<dot> <Project> · <what> · ⏰ <dd/mm hh:mm>` from item titles. A title written any other way is
    * shown as it is. False: titles are never parsed.
@@ -63,6 +65,7 @@ export function impostazioniDa(s: Record<string, unknown> | null | undefined): I
   const secondi = Number(g.refreshSeconds)
   return {
     codaBot: testo(g.queueBot, 80),
+    tuttiInCoda: g.allBotsInQueue === true,
     leggiTitoli: g.titleFormat !== false,
     corsie: elenco(g.laneOrder, 600),
     alias: {},

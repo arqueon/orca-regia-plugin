@@ -110,6 +110,13 @@
         "placeholder": "every bot"
       },
       {
+        "key": "allBotsInQueue",
+        "title": "Include other bots' items in Queue",
+        "description": "When a bot holds the queue, still show open items from every other bot in Queue and Decide now (grouped by project), while keeping that bot as the orchestrator in Overview.",
+        "type": "boolean",
+        "default": false
+      },
+      {
         "key": "titleFormat",
         "title": "Read priority and project from item titles",
         "description": "Reads titles written as “🔴 Project · what to do · ⏰ 24/12 17:00”: the dot is the priority (🔴 today, 🟠 within 3 days, 🟡 this week, ⚪ whenever), then the project, then an optional deadline as day/month and time. Any other title is shown as it is.",

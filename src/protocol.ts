@@ -264,6 +264,8 @@ export type Coda = {
   bot: string
   /** Nessun bot scelto: in coda ci sono gli item aperti di tutti i bot, e le corsie sono i bot. */
   diTutti: boolean
+  /** Un bot scelto tiene l'orchestra, ma la coda include comunque gli item aperti di tutti i bot (in corsie per progetto). */
+  conTutti?: boolean
   /** Falso se quel bot non c'è, o se la CLI non risponde e dei suoi item non si sa niente. */
   presente: boolean
   /** Già in ordine: per priorità; a parità prima chi aspetta una risposta, poi in corso, poi previsti; poi per scadenza. */

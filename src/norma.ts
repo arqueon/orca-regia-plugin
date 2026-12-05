@@ -1123,18 +1123,20 @@ function chiLavora(item: Bot['item'][number], progetti: Progetto[], progetto: st
 export function componiCoda(bot: Bot[], progetti: Progetto[], o: Opzioni = opzioniPredefinite(), adesso = Date.now()): Coda {
   const lead = orchestratoreTra(bot, o.codaBot, o)
   const diTutti = !o.codaBot.trim()
+  const conTutti = Boolean(o.tuttiInCoda) && !diTutti
+  const tutti = diTutti || conTutti
   const stasera = fineGiorno(adesso)
   // Gli item chiusi non stanno in coda: di un bot scelto arrivano già solo gli aperti, di tutti si filtrano.
   const aperto = (stato: string): boolean => stato !== 'done' && stato !== 'closed'
-  const di = diTutti ? bot.filter((b) => !b.soloMotore) : lead ? [lead] : []
+  const di = tutti ? bot.filter((b) => !b.soloMotore) : lead ? [lead] : []
   const voci = di
-    .flatMap((b) => b.item.filter((i) => !diTutti || aperto(i.stato)).map((i) => ({ b, i })))
+    .flatMap((b) => b.item.filter((i) => !tutti || aperto(i.stato)).map((i) => ({ b, i })))
     .map(({ b, i }) => {
       const t = leggiTitolo(i.titolo, adesso, o)
       const oggi = t.priorita === 0 || (t.scadenza !== null && t.scadenza <= stasera)
       return {
         // Due bot possono avere un item con lo stesso uid: con tutti in coda la chiave porta anche il bot.
-        uid: diTutti ? `${b.id}:${i.uid}` : i.uid,
+        uid: tutti ? `${b.id}:${i.uid}` : i.uid,
         numero: i.numero,
         titolo: i.titolo,
         stato: i.stato,
@@ -1164,6 +1166,7 @@ export function componiCoda(bot: Bot[], progetti: Progetto[], o: Opzioni = opzio
     // Se il bot scelto non c'è (o la CLI tace) resta il nome scritto nelle impostazioni; un id non è un nome da mostrare.
     bot: diTutti ? '' : (lead?.nome ?? o.codaNome ?? (/^[0-9a-f-]{36}$/i.test(o.codaBot.trim()) ? 'the chosen bot' : o.codaBot.trim())),
     diTutti,
+    ...(conTutti ? { conTutti: true } : {}),
     // Di tutti: c'è se c'è almeno un bot letto dalla CLI. Di uno: se quel bot c'è.
     presente: diTutti ? di.length > 0 : Boolean(lead) && !lead?.soloMotore,
     voci,
